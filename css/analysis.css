@@ -1,0 +1,404 @@
+/*
+ * Estilos das views Analisador de Pontos Críticos (Teste da Hessiana)
+ * e Multiplicadores de Lagrange, seguindo a mesma linguagem pastel limpa.
+ */
+
+.analysis-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 34px 48px;
+}
+
+.analysis-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.analysis-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.analysis-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.analysis-expand-btn {
+  display: none;
+  margin-top: 6px;
+}
+
+#app-shell.sidebar-collapsed .analysis-expand-btn {
+  display: inline-flex;
+}
+
+.analysis-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 3.2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.analysis-subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 680px;
+}
+
+.analysis-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Barra de entrada dupla no Lagrange */
+.lagrange-inputs-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lagrange-pill {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.lagrange-pill:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.lagrange-pill math-field {
+  min-height: 36px;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.04rem;
+}
+
+.lagrange-pill math-field:focus-within {
+  box-shadow: none;
+  background: transparent;
+}
+
+.lagrange-ascii-input {
+  display: none;
+  width: 100%;
+  height: 36px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.lagrange-ascii-input:focus {
+  outline: none;
+}
+
+.lagrange-inputs-row.ascii-mode math-field {
+  display: none;
+}
+
+.lagrange-inputs-row.ascii-mode .lagrange-ascii-input {
+  display: block;
+}
+
+.lagrange-k-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.lagrange-k-input {
+  width: 58px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: var(--bg-surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.lagrange-k-input:focus {
+  outline: 2px solid var(--border-focus);
+}
+
+/* Badges de método e banners de aviso */
+.method-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.method-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.method-badge.exact {
+  background: var(--cp-min-soft);
+  color: var(--cp-min-text);
+}
+
+.method-badge.approx {
+  background: var(--cp-max-soft);
+  color: var(--cp-max-text);
+}
+
+.method-badge.loading {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.warnings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notice-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--cp-max-soft);
+  color: var(--cp-max-text);
+  font-size: 12.5px;
+  line-height: 1.48;
+}
+
+.notice-banner.info {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.notice-banner svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Linha do tempo passo a passo (sem caixas pesadas) */
+.steps-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-block {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.step-block:last-child {
+  border-bottom: none;
+}
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+}
+
+.step-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.step-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.step-math {
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--cp-card-bg);
+  overflow-x: auto;
+}
+
+.step-math-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+/* Cartões de avaliação por ponto crítico / Lagrange */
+.eval-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.eval-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--cp-card-bg);
+  border: 1px solid var(--border-hairline);
+  border-left: 4px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.eval-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-xs);
+}
+
+.eval-card.type-max { border-left-color: var(--cp-max); }
+.eval-card.type-min { border-left-color: var(--cp-min); }
+.eval-card.type-saddle { border-left-color: var(--cp-saddle); }
+.eval-card.type-inconclusive { border-left-color: var(--cp-inconclusive); }
+.eval-card.type-stationary { border-left-color: var(--accent); }
+
+.eval-card.selected {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.eval-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eval-card-body {
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-x: auto;
+}
+
+/* Tabela-resumo limpa */
+.summary-table-wrap {
+  overflow-x: auto;
+}
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.summary-table th {
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.summary-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  vertical-align: middle;
+}
+
+.summary-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.summary-table tbody tr:hover {
+  background: var(--bg-surface-hover);
+}
+
+/* Gráficos do Lagrange */
+.lagrange-plots-split {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  height: 410px;
+}
+
+.lagrange-plots-split .plot-card {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (max-width: 1023px) {
+  .analysis-view {
+    padding: 16px 14px 36px;
+  }
+
+  .lagrange-plots-split {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .lagrange-plots-split .plot-card {
+    min-height: 350px;
+  }
+}

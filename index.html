@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlotNote — Máximos e Mínimos em Cálculo II</title>
+  <meta name="description" content="Ambiente interativo para estudo de máximos e mínimos de funções de duas variáveis: superfície 3D, curvas de nível, gradiente, Teste da Hessiana e Multiplicadores de Lagrange." />
+  <meta name="theme-color" content="#FBF7F3" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23F89A7B'/%3E%3Cstop offset='100%25' stop-color='%237B99D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M7 10.5c4.5 5 13.5 5 18 0M7 21.5c4.5-5 13.5-5 18 0' stroke='%23ffffff' stroke-width='2.1' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Tipografia moderna e serifada editorial -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+
+  <!-- Bibliotecas via CDN com versões fixas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/konva@9.3.6/konva.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+
+  <!-- Estilos da aplicação -->
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/visualizer.css" />
+  <link rel="stylesheet" href="./css/home.css" />
+  <link rel="stylesheet" href="./css/analysis.css" />
+  <link rel="stylesheet" href="./css/workspace-tools.css" />
+</head>
+<body>
+  <div id="app-shell" data-view="home">
+    <!-- Aviso discreto abaixo de 1024px -->
+    <div id="mobile-notice" role="status">
+      <div class="mobile-notice-text">
+        <i data-lucide="monitor"></i>
+        <span>O PlotNote foi projetado para telas de computador (≥ 1024px) com mouse, trackpad e teclado.</span>
+      </div>
+      <button id="btn-dismiss-mobile" class="btn-icon btn-icon-sm" type="button" aria-label="Fechar aviso">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div id="workspace-frame">
+      <!-- Barra lateral esquerda -->
+      <aside id="sidebar" aria-label="Navegação e exemplos">
+        <div class="sidebar-header">
+          <button id="btn-brand-home" class="brand brand-btn" type="button" aria-label="Ir para a tela inicial">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                <defs>
+                  <linearGradient id="plotnote-logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#F89A7B" />
+                    <stop offset="100%" stop-color="#7B99D6" />
+                  </linearGradient>
+                </defs>
+                <rect width="32" height="32" rx="9" fill="url(#plotnote-logo-grad)" />
+                <path d="M7 10.5c4.5 5 13.5 5 18 0M7 21.5c4.5-5 13.5-5 18 0" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" />
+                <circle cx="16" cy="16" r="2" fill="#FFFFFF" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <span class="brand-name">PlotNote</span>
+              <span class="brand-sub">Cálculo II · f(x, y)</span>
+            </div>
+          </button>
+
+          <button id="btn-collapse-sidebar" class="btn-icon btn-icon-sm" type="button" data-tooltip="Recolher barra lateral" data-shortcut="Ctrl+B" aria-label="Recolher barra lateral">
+            <i data-lucide="panel-left-close"></i>
+          </button>
+        </div>
+
+        <button id="btn-open-palette" class="sidebar-search-btn" type="button" data-tooltip="Paleta de comandos e busca" data-shortcut="Ctrl+K">
+          <span class="sidebar-search-left">
+            <i data-lucide="search"></i>
+            <span>Buscar exemplos...</span>
+          </span>
+          <span class="kbd-badge">Ctrl+K</span>
+        </button>
+
+        <div class="sidebar-scroll">
+          <div class="sidebar-section-label"><span>Espaço de trabalho</span></div>
+          <button id="nav-home" class="nav-item active" type="button" data-nav-view="home">
+            <i data-lucide="home"></i>
+            <span>Início</span>
+          </button>
+          <button id="nav-visualizer" class="nav-item" type="button" data-nav-view="visualizer">
+            <i data-lucide="box"></i>
+            <span>Visualizador</span>
+          </button>
+          <button id="nav-analyzer" class="nav-item" type="button" data-nav-view="analyzer">
+            <i data-lucide="target"></i>
+            <span>Pontos Críticos</span>
+          </button>
+          <button id="nav-lagrange" class="nav-item" type="button" data-nav-view="lagrange">
+            <i data-lucide="git-commit-horizontal"></i>
+            <span>Lagrange</span>
+          </button>
+          <button id="nav-calculator" class="nav-item" type="button" data-nav-view="calculator">
+            <i data-lucide="calculator"></i>
+            <span>Calculadora</span>
+          </button>
+          <button id="nav-notebooks" class="nav-item" type="button" data-nav-view="notebooks">
+            <i data-lucide="folder"></i>
+            <span>Cadernos</span>
+          </button>
+          <button id="nav-whiteboard" class="nav-item" type="button" data-nav-view="whiteboard">
+            <i data-lucide="pen-tool"></i>
+            <span>Whiteboard</span>
+          </button>
+
+          <div class="sidebar-section-label">
+            <span>Cadernos</span>
+          </div>
+          <div id="folders-tree" aria-label="Árvore de pastas e itens"></div>
+
+          <div class="sidebar-section-label">
+            <span>Exemplos de Cálculo II</span>
+          </div>
+          <div id="presets-tree" aria-label="Árvore de funções de exemplo"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="engine-card">
+            <div class="engine-row">
+              <div class="engine-status">
+                <span id="pyodide-dot" class="status-dot"></span>
+                <span id="pyodide-status-text">Nerdamer ativo</span>
+              </div>
+              <button id="btn-load-sympy" class="btn-secondary" type="button" style="height: 26px; padding: 0 9px; font-size: 11.5px;">
+                Carregar SymPy
+              </button>
+            </div>
+            <div id="pyodide-progress-wrap" class="progress-track" hidden>
+              <div id="pyodide-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="sidebar-footer-actions">
+            <button id="btn-toggle-theme" class="btn-secondary" type="button" style="flex: 1;" data-tooltip="Alternar tema claro/escuro" data-shortcut="Alt+T">
+              <i data-lucide="moon" id="theme-icon"></i>
+              <span id="theme-label">Modo escuro</span>
+            </button>
+            <button id="btn-open-shortcuts" class="btn-icon" type="button" data-tooltip="Atalhos de teclado" data-shortcut="?" aria-label="Atalhos de teclado">
+              <i data-lucide="keyboard"></i>
+            </button>
+          </div>
+
+          <p class="local-storage-note">
+            Os dados ficam salvos localmente no navegador. O backup é responsabilidade do usuário.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Alça esquerda -->
+      <div id="resize-left" class="resize-handle" role="separator" aria-orientation="vertical" aria-label="Redimensionar barra lateral"></div>
+
+      <!-- Área central -->
+      <main id="workspace">
+        <section id="home-view" aria-label="Tela inicial"></section>
+        <section id="analyzer-view" class="analysis-view" aria-label="Analisador de pontos críticos"></section>
+        <section id="lagrange-view" class="analysis-view" aria-label="Multiplicadores de Lagrange"></section>
+        <section id="calculator-view" class="analysis-view" aria-label="Calculadora"></section>
+        <section id="notebooks-view" class="analysis-view" aria-label="Cadernos e pastas"></section>
+        <section id="note-view" class="analysis-view" aria-label="Editor de notas"></section>
+        <section id="whiteboard-view" class="wb-view" aria-label="Whiteboard"></section>
+
+        <header id="topbar">
+          <div class="topbar-left">
+            <button id="btn-expand-sidebar" class="btn-icon btn-icon-sm" type="button" data-tooltip="Mostrar barra lateral" data-shortcut="Ctrl+B" aria-label="Mostrar barra lateral">
+              <i data-lucide="panel-left-open"></i>
+            </button>
+            <nav class="breadcrumb" aria-label="Localização">
+              <span class="breadcrumb-item">PlotNote</span>
+              <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+              <span class="breadcrumb-item">Visualizador</span>
+              <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+              <span id="breadcrumb-tab-title" class="breadcrumb-current">Sela Cúbica</span>
+            </nav>
+          </div>
+
+          <div class="topbar-right">
+            <div class="segmented" role="group" aria-label="Modo de visualização">
+              <button class="segmented-btn active" type="button" data-view-mode="split">Dividido</button>
+              <button class="segmented-btn" type="button" data-view-mode="3d">3D</button>
+              <button class="segmented-btn" type="button" data-view-mode="2d">2D</button>
+            </div>
+
+            <button id="btn-save-plot-folder" class="btn-secondary" type="button" data-tooltip="Salvar gráfico atual em Cadernos" style="height:30px; border-radius:999px; font-size:12px;">
+              <i data-lucide="bookmark-plus"></i>
+              <span>Salvar</span>
+            </button>
+
+            <button id="btn-new-tab" class="btn-primary" type="button" data-tooltip="Abrir nova aba do visualizador" data-shortcut="Alt+N">
+              <i data-lucide="plus"></i>
+              <span>Nova aba</span>
+            </button>
+
+            <button id="btn-toggle-info" class="btn-icon" type="button" data-tooltip="Alternar painel de informações" data-shortcut="Ctrl+I" aria-label="Alternar painel de informações">
+              <i data-lucide="panel-right"></i>
+            </button>
+          </div>
+        </header>
+
+        <div id="tabs-bar" role="tablist" aria-label="Abas do visualizador"></div>
+
+        <section id="main-content">
+          <!-- Entrada da função + popovers de teclado e ajustes -->
+          <div class="formula-bar-wrap">
+            <div id="formula-card" class="formula-bar">
+              <div class="formula-input-pill">
+                <span class="formula-prefix">f(x, y) =</span>
+                <div class="formula-input-slot">
+                  <math-field id="formula-field" virtual-keyboard-mode="manual"></math-field>
+                  <input id="ascii-formula-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ex.: x^3 - 3*x*y + y^3" aria-label="Expressão matemática de f(x, y)" />
+                </div>
+                <button id="btn-toggle-math-popover" class="btn-icon btn-icon-sm" type="button" data-tooltip="Teclado e símbolos" aria-label="Abrir teclado matemático" aria-expanded="false">
+                  <i data-lucide="keyboard"></i>
+                </button>
+                <button id="btn-toggle-ascii" class="btn-icon btn-icon-sm" type="button" data-tooltip="Alternar entrada LaTeX / texto" aria-label="Alternar modo de entrada">
+                  <i data-lucide="code-2"></i>
+                </button>
+              </div>
+
+              <button id="btn-plot" class="btn-primary btn-plot" type="button" data-tooltip="Atualizar gráficos e pontos críticos" data-shortcut="Ctrl+Enter">
+                <i data-lucide="play"></i>
+                <span>Plotar</span>
+              </button>
+
+              <button id="btn-toggle-settings" class="btn-secondary btn-settings" type="button" data-tooltip="Domínio, curvas, escala e malha" aria-label="Ajustes do gráfico" aria-expanded="false">
+                <i data-lucide="sliders-horizontal"></i>
+                <span>Ajustes</span>
+              </button>
+            </div>
+
+            <!-- Popover do teclado matemático -->
+            <div id="math-keyboard-popover" class="popover-panel popover-math" role="dialog" aria-label="Teclado matemático" hidden>
+              <div class="popover-head">
+                <span class="popover-title">Símbolos e funções</span>
+                <button id="btn-toggle-keyboard" class="chip-btn" type="button">
+                  Teclado completo
+                </button>
+              </div>
+              <div class="math-chips" id="math-chips" aria-label="Atalhos de inserção matemática">
+                <button class="chip-btn" type="button" data-insert="x^2">x²</button>
+                <button class="chip-btn" type="button" data-insert="y^2">y²</button>
+                <button class="chip-btn" type="button" data-insert="x*y">xy</button>
+                <button class="chip-btn" type="button" data-insert="\frac{#@}{#?}">a/b</button>
+                <button class="chip-btn" type="button" data-insert="e^{#0}">e^()</button>
+                <button class="chip-btn" type="button" data-insert="\sin(#0)">sin</button>
+                <button class="chip-btn" type="button" data-insert="\cos(#0)">cos</button>
+                <button class="chip-btn" type="button" data-insert="\ln(#0)">ln</button>
+                <button class="chip-btn" type="button" data-insert="\sqrt{#0}">√</button>
+                <button class="chip-btn" type="button" data-insert="\pi">π</button>
+              </div>
+              <div class="popover-foot">
+                <span class="popover-foot-label">Expressão:</span>
+                <span id="ascii-preview-badge" class="mono popover-ascii"></span>
+              </div>
+            </div>
+
+            <!-- Popover de ajustes de domínio e renderização -->
+            <div id="plot-settings-popover" class="popover-panel popover-settings" role="dialog" aria-label="Ajustes do visualizador" hidden>
+              <div class="settings-block">
+                <div class="settings-row-head">
+                  <span class="popover-title">Domínio</span>
+                  <div class="math-chips">
+                    <button class="chip-btn" type="button" data-range="3">±3</button>
+                    <button class="chip-btn" type="button" data-range="5">±5</button>
+                    <button class="chip-btn" type="button" data-range="6.28">±2π</button>
+                  </div>
+                </div>
+                <div class="settings-domain-grid">
+                  <label class="domain-pair">
+                    <span class="domain-label">x ∈</span>
+                    <input id="input-xmin" class="num-input" type="number" step="0.5" aria-label="x mínimo" />
+                    <span>a</span>
+                    <input id="input-xmax" class="num-input" type="number" step="0.5" aria-label="x máximo" />
+                  </label>
+                  <label class="domain-pair">
+                    <span class="domain-label">y ∈</span>
+                    <input id="input-ymin" class="num-input" type="number" step="0.5" aria-label="y mínimo" />
+                    <span>a</span>
+                    <input id="input-ymax" class="num-input" type="number" step="0.5" aria-label="y máximo" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-block">
+                <div class="settings-row-head">
+                  <span class="popover-title">Curvas de nível</span>
+                  <span id="contours-val" class="range-value">18</span>
+                </div>
+                <input id="input-contours" class="settings-slider" type="range" min="5" max="40" step="1" aria-label="Quantidade de curvas de nível" />
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-selects">
+                <label class="settings-field">
+                  <span class="popover-title">Escala de cores</span>
+                  <select id="select-colorscale" class="select-input" aria-label="Paleta de cores">
+                    <option value="pastel">Pastel</option>
+                    <option value="indigoTeal">Índigo-Teal</option>
+                    <option value="Viridis">Viridis</option>
+                    <option value="Cividis">Cividis</option>
+                    <option value="RdBu">Divergente</option>
+                  </select>
+                </label>
+
+                <label class="settings-field">
+                  <span class="popover-title">Malha</span>
+                  <select id="select-resolution" class="select-input" aria-label="Resolução da malha">
+                    <option value="35">35×35</option>
+                    <option value="55" selected>55×55</option>
+                    <option value="75">75×75</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div id="formula-error" class="formula-error" role="alert">
+              <i data-lucide="alert-circle" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+              <span id="formula-error-text"></span>
+            </div>
+          </div>
+
+          <!-- Gráficos 3D e 2D lado a lado -->
+          <div id="plots-split" class="plots-split" data-mode="split">
+            <div id="plot-card-3d" class="plot-card">
+              <div class="plot-card-header">
+                <div class="plot-card-title-wrap">
+                  <span class="plot-card-title">Superfície 3D</span>
+                  <span id="plot-3d-badge" class="tag tag-neutral" style="display: none;"></span>
+                </div>
+                <div class="plot-card-actions">
+                  <button class="mini-switch active" type="button" data-toggle-critical aria-pressed="true" data-tooltip="Exibir pontos críticos no 3D">
+                    <span class="mini-switch-track"><span class="mini-switch-thumb"></span></span>
+                    <span>Críticos</span>
+                  </button>
+                  <button id="toggle-proj3d" class="mini-switch" type="button" aria-pressed="false" data-tooltip="Projetar curvas de nível na base">
+                    <span class="mini-switch-track"><span class="mini-switch-thumb"></span></span>
+                    <span>Projeção 3D</span>
+                  </button>
+                  <button id="btn-export-3d-png" class="btn-icon btn-icon-sm" type="button" data-tooltip="Exportar PNG 3D" aria-label="Exportar PNG 3D">
+                    <i data-lucide="image"></i>
+                  </button>
+                  <button id="btn-reset-3d" class="btn-icon btn-icon-sm" type="button" data-tooltip="Resetar câmera 3D" aria-label="Resetar câmera 3D">
+                    <i data-lucide="rotate-ccw"></i>
+                  </button>
+                  <button id="btn-focus-3d" class="btn-icon btn-icon-sm" type="button" data-tooltip="Expandir gráfico 3D" aria-label="Expandir gráfico 3D">
+                    <i data-lucide="maximize-2"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="plot-3d" class="plot-canvas"></div>
+            </div>
+
+            <div id="resize-plots" class="resize-handle" role="separator" aria-orientation="vertical" aria-label="Ajustar proporção 3D e 2D"></div>
+
+            <div id="plot-card-2d" class="plot-card">
+              <div class="plot-card-header">
+                <div class="plot-card-title-wrap">
+                  <span class="plot-card-title">Curvas de Nível</span>
+                  <span class="plot-card-hint">Clique para ∇f</span>
+                </div>
+                <div class="plot-card-actions">
+                  <button class="mini-switch active" type="button" data-toggle-critical aria-pressed="true" data-tooltip="Exibir pontos críticos no 2D">
+                    <span class="mini-switch-track"><span class="mini-switch-thumb"></span></span>
+                    <span>Críticos</span>
+                  </button>
+                  <button id="toggle-gradient" class="mini-switch active" type="button" aria-pressed="true" data-tooltip="Exibir campo de vetores gradiente ∇f">
+                    <span class="mini-switch-track"><span class="mini-switch-thumb"></span></span>
+                    <span>Gradiente ∇f</span>
+                  </button>
+                  <button id="btn-export-2d-png" class="btn-icon btn-icon-sm" type="button" data-tooltip="Exportar PNG 2D" aria-label="Exportar PNG 2D">
+                    <i data-lucide="image"></i>
+                  </button>
+                  <button id="btn-export-2d-svg" class="btn-icon btn-icon-sm" type="button" data-tooltip="Exportar SVG 2D" aria-label="Exportar SVG 2D">
+                    <i data-lucide="file-code"></i>
+                  </button>
+                  <button id="btn-reset-2d" class="btn-icon btn-icon-sm" type="button" data-tooltip="Resetar enquadramento 2D" aria-label="Resetar enquadramento 2D">
+                    <i data-lucide="rotate-ccw"></i>
+                  </button>
+                  <button id="btn-focus-2d" class="btn-icon btn-icon-sm" type="button" data-tooltip="Expandir curvas de nível" aria-label="Expandir curvas de nível">
+                    <i data-lucide="maximize-2"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="plot-2d" class="plot-canvas"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Alça direita -->
+      <div id="resize-right" class="resize-handle" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel de informações"></div>
+
+      <!-- Painel direito de informações -->
+      <aside id="info-panel" aria-label="Painel de informações matemáticas">
+        <div class="info-header">
+          <h2>Informações</h2>
+          <button id="btn-collapse-info" class="btn-icon btn-icon-sm" type="button" data-tooltip="Recolher painel de informações" data-shortcut="Ctrl+I" aria-label="Recolher painel de informações">
+            <i data-lucide="chevrons-right"></i>
+          </button>
+        </div>
+
+        <div id="info-panel-body" class="info-scroll"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Paleta de comandos (Ctrl+K) -->
+  <div id="command-palette" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+    <div class="modal-card">
+      <div class="palette-input-wrap">
+        <i data-lucide="search"></i>
+        <input id="palette-input" type="text" placeholder="Buscar função de exemplo, ação ou comando..." autocomplete="off" />
+        <span class="kbd-badge">Esc</span>
+      </div>
+      <div id="palette-list" class="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal de atalhos de teclado (?) -->
+  <div id="shortcuts-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Atalhos de teclado">
+    <div class="modal-card">
+      <div class="shortcuts-header">
+        <h2>Atalhos de teclado</h2>
+        <button id="btn-close-shortcuts" class="btn-icon btn-icon-sm" type="button" aria-label="Fechar atalhos">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="shortcuts-body">
+        <div class="shortcut-row"><span>Paleta de comandos</span><span class="kbd-badge">Ctrl+K</span></div>
+        <div class="shortcut-row"><span>Plotar função</span><span class="kbd-badge">Ctrl+Enter</span></div>
+        <div class="shortcut-row"><span>Ir para Início</span><span class="kbd-badge">Alt+H</span></div>
+        <div class="shortcut-row"><span>Abrir Visualizador</span><span class="kbd-badge">Alt+V</span></div>
+        <div class="shortcut-row"><span>Pontos Críticos</span><span class="kbd-badge">Alt+A</span></div>
+        <div class="shortcut-row"><span>Multiplicadores de Lagrange</span><span class="kbd-badge">Alt+L</span></div>
+        <div class="shortcut-row"><span>Calculadora</span><span class="kbd-badge">Alt+C</span></div>
+        <div class="shortcut-row"><span>Cadernos e Pastas</span><span class="kbd-badge">Alt+F</span></div>
+        <div class="shortcut-row"><span>Whiteboard</span><span class="kbd-badge">Alt+W</span></div>
+        <div class="shortcut-row"><span>Recolher barra lateral</span><span class="kbd-badge">Ctrl+B</span></div>
+        <div class="shortcut-row"><span>Recolher painel Info</span><span class="kbd-badge">Ctrl+I</span></div>
+        <div class="shortcut-row"><span>Alternar tema</span><span class="kbd-badge">Alt+T</span></div>
+        <div class="shortcut-row"><span>Nova aba</span><span class="kbd-badge">Alt+N</span></div>
+        <div class="shortcut-row"><span>Abrir atalhos</span><span class="kbd-badge">?</span></div>
+        <div class="shortcut-row"><span>Fechar janelas</span><span class="kbd-badge">Esc</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip-layer" role="tooltip"></div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

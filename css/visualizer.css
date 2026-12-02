@@ -1,0 +1,651 @@
+/*
+ * Estilos do Visualizador 3D, Curvas de Nível, Popovers e Painel de Informações.
+ * Linguagem visual limpa: menos caixas, superfícies suaves, divisórias finas e gráficos amplos.
+ */
+
+/* Linha da fórmula no topo + ancoragem dos popovers */
+.formula-bar-wrap {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.formula-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.formula-input-pill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.formula-input-pill:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.formula-prefix {
+  font-family: 'KaTeX_Main', Georgia, serif;
+  font-style: italic;
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.formula-input-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+.formula-input-pill math-field {
+  min-height: 38px;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.08rem;
+}
+
+.formula-input-pill math-field:focus-within {
+  box-shadow: none;
+  background: transparent;
+}
+
+#ascii-formula-input,
+#an-ascii-input,
+.formula-ascii-input {
+  display: none;
+  width: 100%;
+  height: 38px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+#ascii-formula-input:focus,
+#an-ascii-input:focus,
+.formula-ascii-input:focus {
+  outline: none;
+}
+
+.formula-bar.ascii-mode math-field {
+  display: none;
+}
+
+.formula-bar.ascii-mode #ascii-formula-input,
+.formula-bar.ascii-mode #an-ascii-input,
+.formula-bar.ascii-mode .formula-ascii-input {
+  display: block;
+}
+
+.btn-plot {
+  height: 44px;
+  padding: 0 20px;
+}
+
+.btn-settings {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border-color: var(--border-hairline);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-settings.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+/* Popovers (teclado matemático e ajustes) — sem backdrop-filter */
+.popover-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 60;
+  background: var(--popover-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.popover-panel[hidden] {
+  display: none;
+}
+
+.popover-math {
+  left: 0;
+  width: min(440px, 100%);
+}
+
+.popover-settings {
+  right: 0;
+  width: min(370px, 100%);
+}
+
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.popover-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.popover-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.popover-ascii {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-domain-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--border-hairline);
+}
+
+.settings-slider {
+  width: 100%;
+  accent-color: var(--btn-primary-bg);
+  cursor: pointer;
+}
+
+.settings-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.math-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.chip-btn {
+  height: 27px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.chip-btn:hover,
+.chip-btn.active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-text);
+}
+
+.formula-error {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.formula-error.visible {
+  display: flex;
+}
+
+.domain-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.domain-label {
+  min-width: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.num-input {
+  flex: 1;
+  min-width: 58px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+}
+
+.num-input:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  background: var(--bg-surface);
+}
+
+.select-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+.range-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Interruptores compactos no cabeçalho de cada gráfico */
+.mini-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 7px 0 4px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+
+.mini-switch:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.mini-switch-track {
+  width: 22px;
+  height: 13px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.mini-switch-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.mini-switch.active {
+  color: var(--text-primary);
+}
+
+.mini-switch.active .mini-switch-track {
+  background: var(--accent);
+}
+
+.mini-switch.active .mini-switch-thumb {
+  transform: translateX(9px);
+}
+
+/* Área dos dois gráficos (3D e 2D) ocupando a maior altura disponível */
+.plots-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.plot-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: none;
+  border-radius: 20px;
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+#plot-card-3d {
+  flex: var(--split-ratio, 50) 1 0%;
+}
+
+#plot-card-2d {
+  flex: calc(100 - var(--split-ratio, 50)) 1 0%;
+}
+
+.plots-split[data-mode="3d"] #plot-card-2d,
+.plots-split[data-mode="3d"] #resize-plots {
+  display: none;
+}
+
+.plots-split[data-mode="2d"] #plot-card-3d,
+.plots-split[data-mode="2d"] #resize-plots {
+  display: none;
+}
+
+.plot-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.plot-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.plot-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.plot-card-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plot-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.plot-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+}
+
+/* Painel direito de Informações (sem caixas em volta das seções) */
+.info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.info-header h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.info-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 18px 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-section:last-child {
+  border-bottom: none;
+}
+
+.info-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.katex-box {
+  padding: 4px 0;
+  overflow-x: auto;
+}
+
+.tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Derivadas em lista compacta com divisórias finas */
+.deriv-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.deriv-row {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.deriv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.deriv-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Pontos críticos em cartões translúcidos pequenos */
+.cp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cp-item {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cp-card-bg);
+  border: 1px solid var(--border-hairline);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.cp-item:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
+  border-color: var(--border-strong);
+}
+
+.cp-item.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.cp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cp-coords {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.props-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.prop-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.prop-key {
+  color: var(--text-muted);
+}
+
+.prop-val {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .formula-bar {
+    flex-wrap: wrap;
+  }
+
+  .formula-input-pill {
+    flex-basis: 100%;
+  }
+
+  .plots-split {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .plot-card {
+    min-height: 380px;
+  }
+
+  .plot-canvas {
+    min-height: 330px;
+  }
+}
