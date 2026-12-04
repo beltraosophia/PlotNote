@@ -53,9 +53,9 @@ export function createWhiteboardView({
           <button id="wb-btn-undo" class="btn-icon btn-icon-sm" type="button" data-tooltip="Desfazer" data-shortcut="Ctrl+Z" aria-label="Desfazer"><i data-lucide="undo-2"></i></button>
           <button id="wb-btn-redo" class="btn-icon btn-icon-sm" type="button" data-tooltip="Refazer" data-shortcut="Ctrl+Y" aria-label="Refazer"><i data-lucide="redo-2"></i></button>
           <button id="wb-btn-zoom-reset" class="chip-btn mono" type="button" data-tooltip="Resetar zoom e posição">100%</button>
-          <button id="wb-btn-export-png" class="btn-secondary" type="button" style="height:30px; border-radius:999px;">
+          <button id="wb-btn-export-png" class="btn-secondary" type="button" data-tooltip="Salvar o quadro como imagem PNG" style="height:30px; border-radius:999px;">
             <i data-lucide="image"></i>
-            <span>PNG</span>
+            <span>Salvar imagem</span>
           </button>
         </div>
       </div>
@@ -179,6 +179,13 @@ export function createWhiteboardView({
   let drawOrigin = { x: 0, y: 0 };
   let isPanning = false;
   let panLast = { x: 0, y: 0 };
+
+  // Estado da borracha
+  let isErasing = false;
+  let eraserSnapshotTaken = false;
+
+  // Evita que duas reconstruções assíncronas se sobreponham (duplicava formas)
+  let rebuildToken = 0;
 
   function getWorldTransform() {
     if (!stage) return { x: 0, y: 0, scale: 1 };
@@ -311,10 +318,8 @@ export function createWhiteboardView({
   async function rebuildKonvaShapes() {
     if (!layer || !window.Konva) return;
     const Konva = window.Konva;
-    transformer?.nodes([]);
-    layer.getChildren().forEach((ch) => {
-      if (ch !== transformer) ch.destroy();
-    });
+    const myToken = ++rebuildToken;
+    const builtNodes = [];
 
     for (const s of shapesData) {
       let node = null;
@@ -424,29 +429,41 @@ export function createWhiteboardView({
         }
       }
 
+      // Outra reconstrução começou enquanto esta esperava (ex.: imagens): descarta esta
+      if (myToken !== rebuildToken) return;
+
       if (node) {
         node.setAttr('wbKind', s.kind);
+
+        // Área de clique maior para a borracha/seleção acertarem traços finos
+        if (['pen', 'line', 'arrow', 'rect', 'ellipse'].includes(s.kind)) {
+          node.hitStrokeWidth(Math.max(16, (s.strokeWidth || 2) + 12));
+        }
+
         node.on('click tap', () => {
-          if (activeTool === 'eraser') {
-            snapshotUndo();
-            node.destroy();
-            transformer?.nodes([]);
-            syncShapesFromLayer();
-            scheduleSave();
-            layer.batchDraw();
-          } else if (activeTool === 'select') {
+          if (activeTool === 'select') {
             transformer?.nodes([node]);
             layer.batchDraw();
           }
         });
-        node.on('dragend transformend', () => {
+        // O snapshot é tirado ANTES da mudança, para o "desfazer" voltar ao estado anterior
+        node.on('dragstart transformstart', () => {
           snapshotUndo();
+        });
+        node.on('dragend transformend', () => {
           syncShapesFromLayer();
           scheduleSave();
         });
-        layer.add(node);
+        builtNodes.push(node);
       }
     }
+
+    // Só agora troca o conteúdo da camada (de uma vez, sem janela de duplicação)
+    transformer?.nodes([]);
+    layer.getChildren().slice().forEach((ch) => {
+      if (ch !== transformer) ch.destroy();
+    });
+    for (const n of builtNodes) layer.add(n);
 
     transformer?.moveToTop();
     layer.batchDraw();
@@ -587,6 +604,22 @@ export function createWhiteboardView({
     }
   }
 
+  // Apaga a forma que estiver sob o ponteiro (usado no clique e ao arrastar a borracha)
+  function eraseAtPointer() {
+    if (!stage || !layer) return;
+    const pos = stage.getPointerPosition();
+    if (!pos) return;
+    const hit = stage.getIntersection(pos);
+    if (!hit || !hit.getAttr('wbKind')) return; // ignora vazio e o transformer
+    if (!eraserSnapshotTaken) {
+      snapshotUndo();
+      eraserSnapshotTaken = true;
+    }
+    transformer?.nodes([]);
+    hit.destroy();
+    layer.batchDraw();
+  }
+
   function initStageIfNeeded() {
     if (stage || typeof window === 'undefined' || !window.Konva || !mountEl || !viewportEl) return;
     const Konva = window.Konva;
@@ -620,6 +653,13 @@ export function createWhiteboardView({
           transformer?.nodes([]);
           layer.batchDraw();
         }
+        return;
+      }
+
+      if (activeTool === 'eraser') {
+        isErasing = true;
+        eraserSnapshotTaken = false;
+        eraseAtPointer();
         return;
       }
 
@@ -690,6 +730,11 @@ export function createWhiteboardView({
         return;
       }
 
+      if (isErasing) {
+        eraseAtPointer();
+        return;
+      }
+
       if (!isDrawing || !draftShape) return;
       const pt = getWorldPointer();
 
@@ -715,6 +760,17 @@ export function createWhiteboardView({
 
     const endDraw = () => {
       if (isPanning) isPanning = false;
+
+      if (isErasing) {
+        isErasing = false;
+        if (eraserSnapshotTaken) {
+          syncShapesFromLayer();
+          scheduleSave();
+        }
+        eraserSnapshotTaken = false;
+        return;
+      }
+
       if (!isDrawing) return;
       isDrawing = false;
       draftShape = null;
@@ -726,12 +782,19 @@ export function createWhiteboardView({
     stage.on('mouseup touchend', endDraw);
     window.addEventListener('mouseup', endDraw);
 
-    // Zoom (roda do mouse / pinça trackpad) e pan com trackpad
+    // Zoom (roda do mouse / pinça no trackpad) e pan com trackpad
     viewportEl.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (!stage) return;
 
-      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) < 1) {
+      // Roda de mouse: deltaY grande e inteiro (ou deltaMode de linhas).
+      // Pinça no trackpad chega com ctrlKey. Rolagem com dois dedos tem
+      // valores pequenos/fracionados e deve mover o quadro, não dar zoom.
+      const isMouseWheel = e.deltaMode === 1
+        || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50);
+      const shouldZoom = e.ctrlKey || e.metaKey || isMouseWheel;
+
+      if (shouldZoom) {
         const oldScale = stage.scaleX();
         const rectVp = viewportEl.getBoundingClientRect();
         const pointer = { x: e.clientX - rectVp.left, y: e.clientY - rectVp.top };
@@ -794,6 +857,7 @@ export function createWhiteboardView({
 
   function setTool(tool) {
     activeTool = tool;
+    isErasing = false;
     root.querySelectorAll('[data-wb-tool]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-wb-tool') === tool);
     });
@@ -863,7 +927,16 @@ export function createWhiteboardView({
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'palette-item';
-        btn.innerHTML = `<span class="palette-item-title">${it.title}</span><span class="palette-item-sub">${kind}</span>`;
+
+        // textContent evita que um título com "<" ou HTML quebre/injete na lista
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'palette-item-title';
+        titleSpan.textContent = it.title;
+        const subSpan = document.createElement('span');
+        subSpan.className = 'palette-item-sub';
+        subSpan.textContent = kind;
+        btn.append(titleSpan, subSpan);
+
         btn.addEventListener('click', () => {
           snapshotUndo();
           if (kind === 'plot') {
@@ -1003,13 +1076,54 @@ export function createWhiteboardView({
     syncOverlayTransform();
   });
 
-  document.getElementById('wb-btn-export-png')?.addEventListener('click', () => {
-    if (!stage) return;
-    const dataUrl = stage.toDataURL({ pixelRatio: 2 });
-    fetch(dataUrl).then((r) => r.blob()).then((blob) => {
-      downloadBlob(blob, `${(currentItem?.title || 'whiteboard').replace(/[^\w\-À-ú]+/g, '-')}.png`);
-      showToast('Whiteboard exportado em PNG.', 'success');
-    });
+  // Salva o PNG: no Chrome/Edge abre a janela "Salvar como" (escolher pasta e nome);
+  // nos outros navegadores faz o download normal.
+  async function saveBlobWithPicker(blob, filename) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: 'Imagem PNG', accept: { 'image/png': ['.png'] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err?.name === 'AbortError') return false; // usuário cancelou
+        // outro erro: cai para o download normal abaixo
+      }
+    }
+    downloadBlob(blob, filename);
+    return true;
+  }
+
+  document.getElementById('wb-btn-export-png')?.addEventListener('click', async () => {
+    if (!stage || !layer) return;
+
+    // Tira as alças de seleção da imagem
+    transformer?.nodes([]);
+    layer.batchDraw();
+
+    const src = stage.toCanvas({ pixelRatio: 2 });
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; // fundo branco em vez de transparente
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    if (!blob) {
+      showToast('Não foi possível gerar o PNG.', 'error');
+      return;
+    }
+
+    const name = `${(currentItem?.title || 'whiteboard').replace(/[^\w\-À-ú]+/g, '-')}.png`;
+    if (await saveBlobWithPicker(blob, name)) {
+      showToast('Whiteboard salvo.', 'success');
+    }
   });
 
   titleInput?.addEventListener('input', scheduleSave);
