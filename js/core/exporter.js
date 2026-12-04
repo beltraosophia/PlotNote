@@ -15,24 +15,58 @@ export function downloadBlob(blob, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/** Converte um data URL (base64 ou URL-encoded, como o SVG do Plotly) em Blob, sem usar fetch. */
+function dataUrlToBlob(dataUrl) {
+  const str = String(dataUrl || '');
+  const comma = str.indexOf(',');
+  if (comma < 0) throw new Error('Imagem gerada em formato inesperado.');
+  const header = str.slice(0, comma);
+  const data = str.slice(comma + 1);
+  const mime = /data:([^;,]+)/.exec(header)?.[1] || 'application/octet-stream';
+
+  if (/;base64/i.test(header)) {
+    const binary = atob(data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+  return new Blob([decodeURIComponent(data)], { type: mime });
+}
+
+/** Encontra o elemento "graph div" do Plotly, mesmo que receba um contêiner em volta dele. */
+function resolvePlotlyGraphDiv(el) {
+  if (!el) return null;
+  if (el.data && el.layout) return el;
+  return el.querySelector?.('.js-plotly-plot') || el.closest?.('.js-plotly-plot') || null;
 }
 
 /**
  * Exporta um gráfico Plotly como PNG ou SVG.
+ * Retorna uma Promise: quem chama deve usar `await` (ou .catch) para tratar erros.
+ *
+ * Usa Plotly.toImage + download próprio, em vez de Plotly.downloadImage, para
+ * não depender do mecanismo interno de download do Plotly e poder reportar erros.
  */
-export function exportPlotImage(plotEl, filename, format = 'png') {
-  if (!window.Plotly || !plotEl || !plotEl.data) {
+export async function exportPlotImage(plotEl, filename, format = 'png') {
+  const gd = resolvePlotlyGraphDiv(plotEl);
+  if (!window.Plotly || !gd) {
     throw new Error('Gráfico indisponível para exportação.');
   }
+
   const safeName = String(filename || 'plotnote-grafico').replace(/[^\w\-À-ú]+/g, '-');
-  return window.Plotly.downloadImage(plotEl, {
-    format,
-    filename: safeName,
+  const fmt = format === 'svg' ? 'svg' : 'png';
+
+  const dataUrl = await window.Plotly.toImage(gd, {
+    format: fmt,
     width: 1200,
     height: 860,
     scale: 2,
   });
+
+  downloadBlob(dataUrlToBlob(dataUrl), `${safeName}.${fmt}`);
 }
 
 function dataUrlToUint8(dataUrl) {
@@ -65,7 +99,8 @@ export async function exportFullBackup({ forceZip = false } = {}) {
 
     for (const asset of payload.assets || []) {
       const { bytes, mime } = dataUrlToUint8(asset.dataUrl);
-      const ext = mime.split('/')[1] || 'png';
+      // "image/svg+xml" -> "svg" (evita extensão "svg+xml")
+      const ext = (mime.split('/')[1] || 'png').split('+')[0];
       const fileName = `${asset.id}.${ext}`;
       assetFolder.file(fileName, bytes);
       cleanAssets.push({
@@ -137,6 +172,14 @@ function stripTags(html) {
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&')
     .trim();
+}
+
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function htmlTableToMarkdown(tableHtml) {
@@ -219,7 +262,7 @@ export function exportNoteAsPDF(item, renderedHtml) {
     return;
   }
 
-  const title = item?.title || 'Nota — PlotNote';
+  const title = escapeHtml(item?.title || 'Nota — PlotNote');
   win.document.open();
   win.document.write(`<!DOCTYPE html>
 <html lang="pt-BR">
